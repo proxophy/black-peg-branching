@@ -31,6 +31,9 @@ def pairs (g : Equiv.Perm (Fin n)) : Finset (Pair n) :=
 def Consistent (nights : List (Night n)) (σ : Equiv.Perm (Fin n)) : Prop :=
   ∀ N ∈ nights, lights σ N.guess = N.lights
 
+instance (nights : List (Night n)) : DecidablePred (Consistent nights) :=
+  fun σ => by unfold Consistent; infer_instance
+
 def State.ext (s : State n) : Finset (Equiv.Perm (Fin n)) :=
   Finset.univ.filter fun σ =>
     (∀ p ∈ s.yes, σ p.1 = p.2) ∧ ∀ p ∈ s.no, σ p.1 ≠ p.2
@@ -167,7 +170,6 @@ noncomputable def step (s : State n) (N : Night n) : List (State n) :=
 
 
 
-
 theorem step_disjoint (s : State n) (g : Equiv.Perm (Fin n)) (m : ℕ) :
     Set.PairwiseDisjoint ↑((free s g).powersetCard m)
       (fun C => (branch s (free s g) C).ext) := by
@@ -186,8 +188,6 @@ theorem step_disjoint (s : State n) (g : Equiv.Perm (Fin n)) (m : ℕ) :
       rw [← hσ1.2, ← hσ2.2]
     contradiction
 
-#check branch_ext
-#check lights_eq
 
 theorem step_correct (s : State n) (g : Equiv.Perm (Fin n)) (k : ℕ) :
   s.ext.filter (fun σ => lights σ g = k) =
@@ -212,7 +212,7 @@ theorem step_correct (s : State n) (g : Equiv.Perm (Fin n)) (k : ℕ) :
               omega
           · rw [branch_ext]
             · rw [Finset.mem_filter]
-              exact And.symm (And.imp_left (fun a ↦ rfl) (id (And.symm hσ)))
+              exact ⟨hσ.1, rfl⟩
             · exact Finset.filter_subset (fun p ↦ σ p.1 = p.2) (free s g)
         · intro hσ
           rw [Finset.mem_filter]
@@ -232,14 +232,55 @@ theorem step_correct (s : State n) (g : Equiv.Perm (Fin n)) (k : ℕ) :
         rw [lights_eq s g σ hσ1] at hl
         omega
 
+#check step_correct
+
 lemma step_mem (s : State n) (N : Night n) (σ : Equiv.Perm (Fin n)) :
     (σ ∈ s.ext ∧ lights σ N.guess = N.lights) ↔ ∃ t ∈ step s N, σ ∈ t.ext := by
-    sorry
+    have hstc := Finset.ext_iff.mp (step_correct s N.guess N.lights) σ
+    constructor
+    · intro hσ
+      unfold step
+      split_ifs with h
+      · simp only [h, Finset.mem_filter, ↓reduceIte, Finset.mem_biUnion] at hstc
+        rw [hstc] at hσ
+        obtain ⟨a, ha, hσa⟩ := hσ
+        use branch s (free s N.guess) a
+        constructor
+        · rw [List.mem_map]
+          use a
+          constructor
+          · exact Finset.mem_toList.mpr ha
+          · rfl
+        · exact hσa
+      · by_contra hc
+        obtain hl := hσ.2
+        rw [lights_eq s N.guess σ hσ.1] at hl
+        omega
+    · intro hσ
+      rw [Finset.mem_filter] at hstc
+      rw [hstc]
+      obtain ⟨t, ht⟩  := hσ
+      split_ifs with h
+      · simp only [step, List.mem_ite_nil_right, List.mem_map, Finset.mem_toList,
+        Finset.mem_powersetCard] at ht
+        simp only [Finset.mem_biUnion, Finset.mem_powersetCard]
+        obtain ⟨⟨hl, ⟨a, ha⟩⟩, hσ⟩ :=  ht
+        use a
+        constructor
+        · exact ha.1
+        · rw [ha.2]
+          exact hσ
+      · have h0 : step s N = [] := by
+          unfold step
+          rw [ite_eq_right h]
+        rw [h0] at ht
+        exact absurd ht.1 List.not_mem_nil
 
 -- all nights
 noncomputable def solve : List (Night n) → State n → List (State n)
   | [], s => [s]
   | N :: ns, s => (step s N).flatMap (solve ns)
+
 
 theorem solve_correct (nights : List (Night n)) (s : State n)
     (σ : Equiv.Perm (Fin n)) :
@@ -250,22 +291,51 @@ theorem solve_correct (nights : List (Night n)) (s : State n)
     simp only [solve]
     constructor
     · intro ⟨hs, hc⟩
-      have hcn : lights σ N.guess = N.lights := by
-        rw [Consistent] at hc
-        apply hc
-        exact List.mem_cons_self
-      have hcns : Consistent ns σ := by
-        rw [Consistent] at hc ⊢
-        intro N' hN'
-        apply hc
-        exact List.mem_cons_of_mem N hN'
-      have hp : σ ∈ s.ext ∧ Consistent ns σ := ⟨hs, hcns⟩
-
-      -- rw [ih] at hp
-      -- rw [List.flatMap]
-      -- obtain ⟨t, ht⟩ := hp
-
-      -- rw [List.mem_flatten]
-      sorry
+      have hcn : lights σ N.guess = N.lights :=hc N List.mem_cons_self
+      have hcns : Consistent ns σ := fun M hM => hc M (List.mem_cons_of_mem N hM)
+      -- leaf of s after step s N
+      have ht1 :  ∃ t ∈ step s N, σ ∈ t.ext := by
+        rw [← (step_mem s N σ)]
+        exact ⟨hs, hcn⟩
+      obtain ⟨t1, ht1 ⟩ := ht1
+      -- leaf of t1 after solve ns
+      have hu : ∃ u ∈ solve ns t1, σ ∈ u.ext := by
+        rw [← ih]
+        exact ⟨ht1.2, hcns ⟩
+      obtain ⟨u, hu, hσu⟩ := hu
+      use u
+      rw [List.mem_flatMap]
+      constructor
+      · use t1
+        exact ⟨ht1.1, hu⟩
+      · exact hσu
     · intro hσ
-      sorry
+      obtain ⟨u, hu⟩ := hσ
+      rw [List.mem_flatMap] at hu
+      obtain ⟨t1, ht1⟩ := hu.1
+      have hsolve: ∃t ∈ solve ns t1, σ ∈ t.ext := by
+        use u
+        constructor
+        · exact ht1.2
+        · exact hu.2
+      rw [← (ih t1)] at hsolve
+      have hstep: σ ∈ s.ext ∧ lights σ N.guess = N.lights := by
+        rw [step_mem]
+        use t1
+        exact ⟨ht1.1, hsolve.1⟩
+      constructor
+      · exact hstep.1
+      · rw [Consistent]
+        simp only [List.mem_cons, forall_eq_or_imp]
+        constructor
+        · exact hstep.2
+        · rw [Consistent] at hsolve
+          exact hsolve.2
+
+
+
+
+
+theorem card_solutions (nights : List (Night n)) (s : State n) :
+    (s.ext.filter (Consistent nights)).card =
+      ((solve nights s).map (fun t => t.ext.card)).sum := by sorry
