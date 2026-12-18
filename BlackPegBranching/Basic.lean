@@ -84,6 +84,16 @@ def State.ext (s : State l r) : Finset (Matches l r) :=
 def free (s : State l r) (g : Matches l r) : Finset (Pair l r) :=
   g \ (s.yes ∪ s.no)
 
+lemma freeSelfSub (s : State l r) (g : Matches l r):
+  free s g ⊆ g := by
+  simp only [free, sdiff_le_iff, Finset.union_assoc]
+  intro p hp
+  simp only [Finset.mem_union]
+  right
+  right
+  exact hp
+
+
 def isect (s : State l r) (g : Matches l r) : ℕ  :=
   (g ∩ s.yes).card
 
