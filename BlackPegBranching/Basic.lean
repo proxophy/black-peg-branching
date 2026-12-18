@@ -91,4 +91,118 @@ def branch (s : State l r) (fr C : Finset (Pair l r)) : State l r :=
   ⟨s.yes ∪ C, s.no ∪ (fr \ C)⟩
 
 
+lemma lights_eq (s : State l r) (M g : Matches l r) (hM : g ∈ s.ext) :
+  lights M g = isect s M + ((free s M) ∩ g).card := by
+  simp only [lights, isect]
+  have hno : ∀ q ∈ s.no, q ∉ g := by
+    have := (Finset.mem_filter.mp hM).2
+    exact this.2
+  have hsplit : M ∩ g = (M ∩ s.yes) ∪ (free s M ∩ g) := by
+    ext p
+    constructor
+    · intro hp
+      rw [free, Finset.mem_union, Finset.mem_inter]
+      rw [Finset.mem_inter] at hp
+      by_cases hy: p ∈ s.yes
+      · left
+        exact ⟨hp.1, hy⟩
+      · right
+        simp only [Finset.mem_inter, Finset.mem_sdiff, Finset.mem_union, not_or]
+        constructor
+        · constructor
+          · exact hp.1
+          · constructor
+            · exact hy
+            · by_contra hc
+              apply hno at hc
+              have:= hp.2
+              contradiction
+        · exact hp.2
+    · intro hp
+      simp only [Finset.mem_union, Finset.mem_inter] at hp
+      rw [State.ext, Finset.mem_filter] at hM
+      rw [Finset.mem_inter]
+      rcases hp with (h1 | h2)
+      · constructor
+        · exact h1.1
+        · apply hM.2.1
+          exact h1.2
+      · rw [free, Finset.mem_sdiff] at h2
+        exact ⟨h2.1.1, h2.2⟩
+  rw [hsplit]
+  have hdisj : Disjoint (M ∩ s.yes) (free s M ∩ g) := by
+    rw [Finset.disjoint_left]
+    intro p hp
+    simp only [free]
+    by_contra hc
+    rw [Finset.mem_inter] at hp
+    simp only [Finset.mem_inter, Finset.mem_sdiff, Finset.mem_union, not_or] at hc
+    have h1 := hp.2
+    have h2 := hc.1.2.1
+    contradiction
+  apply Finset.card_union_of_disjoint
+  exact hdisj
+
+lemma branch_ext (s : State l r) (fr C : Finset (Pair l r)) (hC : C ⊆ fr) :
+  (branch s fr C).ext = s.ext.filter (fun g => fr ∩ g = C) := by
+  ext g
+  simp only [State.ext]
+  constructor
+  · intro hg
+    simp only [Prod.forall, Finset.mem_filter, mem_allCompleteMatches] at hg ⊢
+    obtain ⟨h1, ⟨h2, h3⟩⟩ := hg
+    simp only [branch, Finset.mem_union, Finset.mem_sdiff] at h2 h3
+    constructor
+    · constructor
+      · exact h1
+      · constructor
+        · intro a b ha
+          apply h2
+          left
+          exact ha
+        · intro a b hab
+          apply h3
+          left
+          exact hab
+    · ext x
+      constructor
+      · intro hx
+        rw [Finset.mem_inter] at hx
+        by_contra hc
+        have hng: x ∉ g := by
+          apply h3
+          right
+          exact ⟨hx.1, hc⟩
+        have hg := hx.2
+        contradiction
+      · intro hx
+        rw [Finset.mem_inter]
+        constructor
+        · exact Finset.mem_of_subset hC hx
+        · apply h2
+          right
+          exact hx
+  · intro hg
+    simp only [Prod.forall, Finset.mem_filter, mem_allCompleteMatches] at hg ⊢
+    obtain ⟨⟨h1, ⟨h2, h3⟩⟩, h4⟩ := hg
+    rw [IsComplete] at h1
+    constructor
+    · exact h1
+    · simp only [branch]
+      constructor
+      · intro a b hab
+        rw [Finset.mem_union] at hab
+        rcases hab with (hab | hab)
+        · exact h2 a b hab
+        · have hinj := h1.1
+          rw [← h4, Finset.mem_inter] at hab
+          exact hab.2
+      · intro a b hab
+        rw [Finset.mem_union] at hab
+        rcases hab with (hab | hab)
+        · exact h3 a b hab
+        · rw [← h4] at hab
+          simp only [sdiff_inf_self_left, Finset.mem_sdiff] at hab
+          exact hab.2
+
 end Basic

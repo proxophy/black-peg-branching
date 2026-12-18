@@ -9,7 +9,7 @@ import Std.Tactic.BVDecide.Normalize.Prop
 
 set_option linter.style.header false
 
-/-! Verification of branching -/
+namespace Sequential
 
 abbrev Pair (n : ℕ) := Fin n × Fin n
 variable {n : ℕ}
@@ -17,6 +17,7 @@ variable {n : ℕ}
 structure State (n : ℕ) where
   yes : Finset (Pair n)
   no : Finset (Pair n)
+
 
 structure Night (n : ℕ) where
   guess : Equiv.Perm (Fin n)
@@ -368,3 +369,5 @@ theorem card_solutions (nights : List (Night n)) (s : State n) :
     -- have: (List.map (fun t ↦ t.ext.card) (solve (N :: ns) s)).sum =  ((solve (N :: ns) s).flatten).card := by sorry
 
     sorry
+
+end Sequential
