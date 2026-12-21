@@ -81,10 +81,14 @@ def State.ext (s : State l r) : Finset (Matches l r) :=
   allCompleteMatches.filter fun M =>
     (∀ p ∈ s.yes, p ∈ M ) ∧ ∀ p ∈ s.no,  p ∉ M
 
+def ext_disjoint (s : State l r) (hd : ¬ Disjoint s.yes s.no): s.ext = ∅ :=
+  by sorry
+
+
 def free (s : State l r) (g : Matches l r) : Finset (Pair l r) :=
   g \ (s.yes ∪ s.no)
 
-lemma freeSelfSub (s : State l r) (g : Matches l r):
+lemma freeSelfSub (s : State l r) (g : Matches l r) :
   free s g ⊆ g := by
   simp only [free, sdiff_le_iff, Finset.union_assoc]
   intro p hp
@@ -214,5 +218,15 @@ lemma branch_ext (s : State l r) (fr C : Finset (Pair l r)) (hC : C ⊆ fr) :
         · rw [← h4] at hab
           simp only [sdiff_inf_self_left, Finset.mem_sdiff] at hab
           exact hab.2
+
+@[simp] lemma branch_yes (s : State l r) (fr C : Finset (Pair l r)) :
+    (branch s fr C).yes = s.yes ∪ C := rfl
+
+@[simp] lemma branch_no (s : State l r) (fr C : Finset (Pair l r)) :
+    (branch s fr C).no = s.no ∪ (fr \ C) := rfl
+
+@[simp] lemma mem_free {s : State l r} {g : Matches l r} {p : Pair l r} :
+    p ∈ free s g ↔ p ∈ g ∧ p ∉ s.yes ∧ p ∉ s.no := by
+  simp [free, not_or]
 
 end Basic
