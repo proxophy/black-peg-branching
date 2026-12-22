@@ -50,7 +50,7 @@ lemma combos_shape
       exact hb
   · simp at hy
 
-lemma combos_empty (s : State l r) (N : Night l r) (h : ¬isect s N.guess ≤ N.lights):
+lemma combos_empty (s : State l r) (N : Night l r) (h : ¬isect s N.guess ≤ N.lights) :
   combos s N = ∅ := by
   unfold combos
   simp [h]

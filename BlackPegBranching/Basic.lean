@@ -67,7 +67,7 @@ instance (M : Matches l r) : Decidable (matchesInjective M) := by
   infer_instance
 
 def consistent (nights : List (Night l r)) (g : Matches l r) : Prop :=
-  ∀ N ∈ nights, lights g N.guess = N.lights
+  ∀ N ∈ nights, lights N.guess g = N.lights
 
 instance (nights : List (Night l r)) : DecidablePred (consistent nights) :=
   fun σ => by unfold consistent; infer_instance
@@ -81,9 +81,43 @@ def State.ext (s : State l r) : Finset (Matches l r) :=
   allCompleteMatches.filter fun M =>
     (∀ p ∈ s.yes, p ∈ M ) ∧ ∀ p ∈ s.no,  p ∉ M
 
-def ext_disjoint (s : State l r) (hd : ¬ Disjoint s.yes s.no): s.ext = ∅ :=
-  by sorry
+lemma ext_disjoint (s : State l r) (hd : ¬ Disjoint s.yes s.no) : s.ext = ∅ := by
+  rw [Finset.disjoint_iff_inter_eq_empty] at hd
+  have hx: ∃x : Pair l r, x ∈ s.yes ∩ s.no := by
+    refine Finset.nonempty_def.mp ?_
+    simp only [Finset.ne_empty_iff_nonempty] at hd
+    exact hd
+  by_contra hc
+  have hM: ∃M : Matches l r, M ∈ s.ext := by
+    simp only [ne_eq, Finset.ne_empty_iff_nonempty] at hc
+    exact Finset.nonempty_def.mp hc
+  simp only [Finset.mem_inter] at hx
+  obtain ⟨x, hx1, hx2⟩ := hx
+  obtain ⟨M, hM⟩ := hM
+  unfold State.ext at hM
+  rw [Finset.mem_filter] at hM
+  apply hM.2.1 at hx1
+  apply hM.2.2 at hx2
+  contradiction
 
+lemma ext_subset (s t : State l r) (M : Matches l r) (hy : s.yes ⊆ t.yes) (hn : s.no ⊆ t.no) :
+  M ∈ t.ext → M ∈ s.ext := by
+  intro hM
+  rw [State.ext, Finset.mem_filter] at ⊢ hM
+  refine ⟨?_, ?_, ?_⟩
+  · exact hM.1
+  · intro p hp
+    apply hy at hp
+    exact hM.2.1 p hp
+  · intro p hp
+    apply hn at hp
+    exact hM.2.2 p hp
+
+lemma ext_mem_matches (s : State l r) (M : Matches l r) (hMs : M ∈ s.ext) :
+  p ∈ s.yes → p ∈ M := by
+  intro hp
+  rw [State.ext, Finset.mem_filter] at hMs
+  exact hMs.2.1 p hp
 
 def free (s : State l r) (g : Matches l r) : Finset (Pair l r) :=
   g \ (s.yes ∪ s.no)
