@@ -1,14 +1,14 @@
 
-
 import BlackPegBranching.Basic
 
-set_option linter.style.header false
+/-! Definitions of the combos function and lemmas and theorems about it -/
 
 open Basic
-
 namespace Combos
 
-noncomputable def combos (s : State l r) (N : Night l r) : Finset (State l r) :=
+variable {l r : ℕ}
+
+def combos (s : State l r) (N : Night l r) : Finset (State l r) :=
   if isect s N.guess ≤ N.lights then
     ((free s N.guess).powersetCard (N.lights - isect s N.guess)).image
       (branch s (free s N.guess))
@@ -25,14 +25,14 @@ theorem combos_disjoint (s : State l r) (N : Night l r) :
     rw [Finset.mem_coe, Finset.mem_image] at ht1 ht2
     obtain ⟨a1, ha1, rfl⟩ := ht1
     obtain ⟨a2, ha2, rfl⟩ := ht2
-    rw [branch_ext s _ _ (Finset.mem_powersetCard.mp ha1).1, Finset.mem_filter] at hG
-    rw [branch_ext s _ _ (Finset.mem_powersetCard.mp ha2).1, Finset.mem_filter] at hG'
+    rw [branch_ext s (Finset.mem_powersetCard.mp ha1).1, Finset.mem_filter] at hG
+    rw [branch_ext s (Finset.mem_powersetCard.mp ha2).1, Finset.mem_filter] at hG'
     have h12 : a1 = a2 := hG.2.symm.trans hG'.2
     exact hne (by rw [h12])
   · simp
 
 lemma combos_shape
-  (s : State l r) (N : Night l r) (y : State l r)
+  {s : State l r} {N : Night l r} {y : State l r}
   (hy : y ∈ combos s N) :
   ∃ a, a ⊆ free s N.guess ∧
     a.card = N.lights - isect s N.guess ∧
@@ -50,7 +50,7 @@ lemma combos_shape
       exact hb
   · simp at hy
 
-lemma combos_empty (s : State l r) (N : Night l r) (h : ¬isect s N.guess ≤ N.lights) :
+lemma combos_empty {s : State l r} {N : Night l r} (h : ¬isect s N.guess ≤ N.lights) :
   combos s N = ∅ := by
   unfold combos
   simp [h]
@@ -72,7 +72,7 @@ theorem combos_correct (s : State l r) (N : Night l r) :
         rw [Finset.mem_powersetCard]
         constructor
         · exact Finset.inter_subset_left
-        · rw [lights_eq s N.guess g hg.1] at hg
+        · rw [lights_eq N.guess hg.1] at hg
           omega
       · have hsub : free s N.guess ∩ g ⊆ free s N.guess :=
           Finset.inter_subset_left
@@ -83,7 +83,7 @@ theorem combos_correct (s : State l r) (N : Night l r) :
       rw [Finset.mem_biUnion] at hg
       obtain ⟨y, hy, hgy⟩ := hg
       obtain ⟨a, ha_sub, ha_card, rfl⟩ :=
-        combos_shape s N y hy
+        combos_shape hy
       rw [branch_ext (hC := ha_sub)] at hgy
       rw [Finset.mem_filter] at hgy
       constructor
@@ -97,7 +97,7 @@ theorem combos_correct (s : State l r) (N : Night l r) :
     apply Finset.eq_empty_of_forall_notMem
     intro g hg
     obtain ⟨hg1, hl⟩ := Finset.mem_filter.mp hg
-    rw [lights_eq s N.guess g hg1] at hl
+    rw [lights_eq N.guess hg1] at hl
     omega
 
 
@@ -107,13 +107,27 @@ lemma combos_mem (s : State l r) (N : Night l r) (M : Matches l r) :
   simpa only [Finset.mem_filter, Finset.mem_biUnion] using h
 
 
+lemma combos_yes {s t : State l r} {N : Night l r} {p : Pair l r}
+  (hy : t ∈ combos s N) (hp : p ∈ t.yes) : p ∈ N.guess ∨ p ∈ s.yes := by
+  apply combos_shape at hy
+  obtain ⟨a, ha⟩ := hy
+  rw [ha.2.2] at hp
+  simp [branch, free] at hp
+  sorry
 
+lemma combos_no {s t : State l r} {N : Night l r} {p : Pair l r}
+  (hy : t ∈ combos s N) (hp : p ∈ t.no) : p ∈ N.guess ∨ p ∈ s.no := by
+  apply combos_shape at hy
+  obtain ⟨a, ha⟩ := hy
+  rw [ha.2.2] at hp
+  simp [branch, free] at hp
+  sorry
 
 lemma combos_yes_no_cover
-  (s : State l r) (N : Night l r) (y : State l r)
+  {s : State l r} {N : Night l r} {y : State l r}
   (hy : y ∈ combos s N) :
   N.guess ⊆ y.yes ∪ y.no := by
-  obtain ⟨a, ha1, ha2, ha3⟩ := combos_shape (hy := hy)
+  obtain ⟨a, ha1, ha2, ha3⟩ := combos_shape hy
   intro p hp'
   rw [ha3]
   simp only [branch_yes, branch_no, Finset.union_assoc, Finset.mem_union, Finset.mem_sdiff,
@@ -133,9 +147,9 @@ lemma combos_yes_no_cover
 
 
 
-lemma combos_lights (s t : State l r) (N : Night l r) (ht : t ∈ combos s N) :
+lemma combos_lights {s t : State l r} {N : Night l r} (ht : t ∈ combos s N) :
   lights N.guess t.yes = N.lights :=  by
-  obtain ⟨a, ha1, ha2, ha3⟩ := combos_shape (hy := ht)
+  obtain ⟨a, ha1, ha2, ha3⟩ := combos_shape ht
   by_cases h: isect s N.guess ≤ N.lights
   · rw [ha3, branch_yes]
     simp only [lights]
@@ -159,7 +173,7 @@ lemma combos_lights (s t : State l r) (N : Night l r) (ht : t ∈ combos s N) :
     rw [ha2]
     unfold isect at ⊢ h
     omega
-  · simp [combos_empty (h := h)] at ht
+  · simp [combos_empty h] at ht
 
 
 end Combos

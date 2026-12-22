@@ -1,13 +1,12 @@
 import Mathlib.Data.Finset.Powerset      -- powersetCard
 import Mathlib.Data.Fintype.Perm         -- Fintype (Equiv.Perm _)
 import Mathlib.Data.Fintype.Prod
-
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.Basify
 import Std.Internal.Order.Automation
 import Std.Tactic.BVDecide.Normalize.Prop
 
-set_option linter.style.header false
+/-! Old proofs for a sequential version of the algorithm -/
 
 namespace Sequential
 
@@ -349,8 +348,6 @@ lemma branch_ext_subset (s : State n) (fr C : Finset (Pair n)) : (branch s fr C)
     apply hx.2
     exact Finset.mem_union_left (fr \ C) hab
 
-#check step_disjoint
-#check solve_correct
 
 
 theorem card_solutions (nights : List (Night n)) (s : State n) :
@@ -371,3 +368,5 @@ theorem card_solutions (nights : List (Night n)) (s : State n) :
     sorry
 
 end Sequential
+
+#min_imports

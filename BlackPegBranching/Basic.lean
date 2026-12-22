@@ -1,12 +1,8 @@
 
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Fintype.Basic
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Fintype.Prod
 
-set_option linter.style.header false
--- set_option trace.Meta.synthInstance true
+/-! Definitons of pairs, nights, matchings and states and basic lemmas about them-/
 
 variable {l r : ℕ}
 
@@ -44,7 +40,7 @@ def allCompleteMatches : Finset (Matches l r) :=
   simp [allCompleteMatches]
 
 
-lemma completeMatchesCover (M : Matches l r)
+lemma completeMatchesCover {M : Matches l r}
   (hM : M ∈ allCompleteMatches) :
   ∀ i : Fin l, ∃ j : Fin r, (i, j) ∈ M := by
   intro i
@@ -53,7 +49,7 @@ lemma completeMatchesCover (M : Matches l r)
   exact hm4 i
 
 
-lemma completeMatchesInjective (M : Matches l r)
+lemma completeMatchesInjective {M : Matches l r}
   (hM : M ∈ allCompleteMatches) :
   ∀ i j: Fin l, ∀ k : Fin r, (i, k) ∈ M → (j, k) ∈ M → i = j := by
   intro i j
@@ -81,7 +77,7 @@ def State.ext (s : State l r) : Finset (Matches l r) :=
   allCompleteMatches.filter fun M =>
     (∀ p ∈ s.yes, p ∈ M ) ∧ ∀ p ∈ s.no,  p ∉ M
 
-lemma ext_disjoint (s : State l r) (hd : ¬ Disjoint s.yes s.no) : s.ext = ∅ := by
+lemma ext_disjoint {s : State l r} (hd : ¬ Disjoint s.yes s.no) : s.ext = ∅ := by
   rw [Finset.disjoint_iff_inter_eq_empty] at hd
   have hx: ∃x : Pair l r, x ∈ s.yes ∩ s.no := by
     refine Finset.nonempty_def.mp ?_
@@ -100,7 +96,7 @@ lemma ext_disjoint (s : State l r) (hd : ¬ Disjoint s.yes s.no) : s.ext = ∅ :
   apply hM.2.2 at hx2
   contradiction
 
-lemma ext_subset (s t : State l r) (M : Matches l r) (hy : s.yes ⊆ t.yes) (hn : s.no ⊆ t.no) :
+lemma ext_subset {s t : State l r} {M : Matches l r} (hy : s.yes ⊆ t.yes) (hn : s.no ⊆ t.no) :
   M ∈ t.ext → M ∈ s.ext := by
   intro hM
   rw [State.ext, Finset.mem_filter] at ⊢ hM
@@ -113,7 +109,7 @@ lemma ext_subset (s t : State l r) (M : Matches l r) (hy : s.yes ⊆ t.yes) (hn 
     apply hn at hp
     exact hM.2.2 p hp
 
-lemma ext_mem_matches (s : State l r) (M : Matches l r) (hMs : M ∈ s.ext) :
+lemma ext_mem_matches {s : State l r} {M : Matches l r} {p : Pair l r} (hMs : M ∈ s.ext) :
   p ∈ s.yes → p ∈ M := by
   intro hp
   rw [State.ext, Finset.mem_filter] at hMs
@@ -122,7 +118,7 @@ lemma ext_mem_matches (s : State l r) (M : Matches l r) (hMs : M ∈ s.ext) :
 def free (s : State l r) (g : Matches l r) : Finset (Pair l r) :=
   g \ (s.yes ∪ s.no)
 
-lemma freeSelfSub (s : State l r) (g : Matches l r) :
+lemma free_subset (s : State l r) (g : Matches l r) :
   free s g ⊆ g := by
   simp only [free, sdiff_le_iff, Finset.union_assoc]
   intro p hp
@@ -139,7 +135,7 @@ def branch (s : State l r) (fr C : Finset (Pair l r)) : State l r :=
   ⟨s.yes ∪ C, s.no ∪ (fr \ C)⟩
 
 
-lemma lights_eq (s : State l r) (M g : Matches l r) (hM : g ∈ s.ext) :
+lemma lights_eq {s : State l r} (M : Matches l r) {g : Matches l r} (hM : g ∈ s.ext) :
   lights M g = isect s M + ((free s M) ∩ g).card := by
   simp only [lights, isect]
   have hno : ∀ q ∈ s.no, q ∉ g := by
@@ -191,7 +187,7 @@ lemma lights_eq (s : State l r) (M g : Matches l r) (hM : g ∈ s.ext) :
   apply Finset.card_union_of_disjoint
   exact hdisj
 
-lemma branch_ext (s : State l r) (fr C : Finset (Pair l r)) (hC : C ⊆ fr) :
+lemma branch_ext (s : State l r) {fr C : Finset (Pair l r)} (hC : C ⊆ fr) :
   (branch s fr C).ext = s.ext.filter (fun g => fr ∩ g = C) := by
   ext g
   simp only [State.ext]
@@ -263,4 +259,30 @@ lemma branch_ext (s : State l r) (fr C : Finset (Pair l r)) (hC : C ⊆ fr) :
     p ∈ free s g ↔ p ∈ g ∧ p ∉ s.yes ∧ p ∉ s.no := by
   simp [free, not_or]
 
+
+
+lemma mem_ext_iff {s : State l r} {M : Matches l r} :
+    M ∈ s.ext ↔ IsComplete M ∧ s.yes ⊆ M ∧ Disjoint s.no M := by
+  constructor
+  · intro hM
+    rw [State.ext, Finset.mem_filter, mem_allCompleteMatches] at hM
+    refine ⟨?_, ?_, ?_⟩
+    · exact hM.1
+    · intro p hp
+      exact hM.2.1 p hp
+    · rw [Finset.disjoint_left]
+      intro p hp
+      exact hM.2.2 p hp
+  · intro hm
+    rw [State.ext, Finset.mem_filter, mem_allCompleteMatches]
+    refine ⟨?_, ?_, ?_⟩
+    · exact hm.1
+    · intro p hp
+      exact hm.2.1 hp
+    · intro p hp
+      rw [Finset.disjoint_left] at hm
+      exact hm.2.2 hp
+
 end Basic
+
+#min_imports
