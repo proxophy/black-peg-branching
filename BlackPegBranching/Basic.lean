@@ -284,5 +284,3 @@ lemma mem_ext_iff {s : State l r} {M : Matches l r} :
       exact hm.2.2 hp
 
 end Basic
-
-#min_imports

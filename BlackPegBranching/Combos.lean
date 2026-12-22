@@ -112,16 +112,23 @@ lemma combos_yes {s t : State l r} {N : Night l r} {p : Pair l r}
   apply combos_shape at hy
   obtain ⟨a, ha⟩ := hy
   rw [ha.2.2] at hp
-  simp [branch, free] at hp
-  sorry
+  simp only [branch, free, Finset.mem_union] at hp
+  rcases hp with hp | hp
+  · exact Or.inr hp
+  · apply ha.1 at hp
+    rw [free, Finset.mem_sdiff] at hp
+    exact Or.inl hp.1
 
 lemma combos_no {s t : State l r} {N : Night l r} {p : Pair l r}
   (hy : t ∈ combos s N) (hp : p ∈ t.no) : p ∈ N.guess ∨ p ∈ s.no := by
   apply combos_shape at hy
   obtain ⟨a, ha⟩ := hy
   rw [ha.2.2] at hp
-  simp [branch, free] at hp
-  sorry
+  simp only [branch, free, Finset.mem_union] at hp
+  rcases hp with hp | hp
+  · exact Or.inr hp
+  · simp only [Finset.mem_sdiff, Finset.mem_union, not_or] at hp
+    exact Or.inl hp.1.1
 
 lemma combos_yes_no_cover
   {s : State l r} {N : Night l r} {y : State l r}
