@@ -113,6 +113,28 @@ def State.ext (s : State l r) : Finset (Matches l r) :=
   allCompleteMatches.filter fun M =>
     (∀ p ∈ s.yes, p ∈ M ) ∧ ∀ p ∈ s.no,  p ∉ M
 
+lemma mem_ext_iff {s : State l r} {M : Matches l r} :
+    M ∈ s.ext ↔ IsComplete M ∧ s.yes ⊆ M ∧ Disjoint s.no M := by
+  constructor
+  · intro hM
+    rw [State.ext, Finset.mem_filter, mem_allCompleteMatches] at hM
+    refine ⟨?_, ?_, ?_⟩
+    · exact hM.1
+    · intro p hp
+      exact hM.2.1 p hp
+    · rw [Finset.disjoint_left]
+      intro p hp
+      exact hM.2.2 p hp
+  · intro hm
+    rw [State.ext, Finset.mem_filter, mem_allCompleteMatches]
+    refine ⟨?_, ?_, ?_⟩
+    · exact hm.1
+    · intro p hp
+      exact hm.2.1 hp
+    · intro p hp
+      rw [Finset.disjoint_left] at hm
+      exact hm.2.2 hp
+
 lemma ext_disjoint {s : State l r} (hd : ¬ Disjoint s.yes s.no) : s.ext = ∅ := by
   rw [Finset.disjoint_iff_inter_eq_empty] at hd
   have hx: ∃x : Pair l r, x ∈ s.yes ∩ s.no := by
@@ -297,26 +319,6 @@ lemma branch_ext (s : State l r) {fr C : Finset (Pair l r)} (hC : C ⊆ fr) :
 
 
 
-lemma mem_ext_iff {s : State l r} {M : Matches l r} :
-    M ∈ s.ext ↔ IsComplete M ∧ s.yes ⊆ M ∧ Disjoint s.no M := by
-  constructor
-  · intro hM
-    rw [State.ext, Finset.mem_filter, mem_allCompleteMatches] at hM
-    refine ⟨?_, ?_, ?_⟩
-    · exact hM.1
-    · intro p hp
-      exact hM.2.1 p hp
-    · rw [Finset.disjoint_left]
-      intro p hp
-      exact hM.2.2 p hp
-  · intro hm
-    rw [State.ext, Finset.mem_filter, mem_allCompleteMatches]
-    refine ⟨?_, ?_, ?_⟩
-    · exact hm.1
-    · intro p hp
-      exact hm.2.1 hp
-    · intro p hp
-      rw [Finset.disjoint_left] at hm
-      exact hm.2.2 hp
+
 
 end Basic
