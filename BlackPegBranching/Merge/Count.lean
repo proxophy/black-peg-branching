@@ -107,6 +107,6 @@ theorem card_solutions (nights : List (Night l r)) {s : State l r}
   rw [generatePartialSolutions_ext_eq nights hs]
   exact Finset.card_biUnion (leaves_disjoint nights hs)
 
---todo: show generate_complete_solutions t = t.ext
+-- todo: Branching bound: leaves ≤ n!/(n/2)
 
 end Merge
